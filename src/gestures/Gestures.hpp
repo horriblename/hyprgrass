@@ -41,7 +41,7 @@ class IGestureManager {
 
     // @return whether this touch event should be blocked from forwarding to the
     // client window/surface
-    FindGestureResult onTouchMove(const wf::touch::gesture_event_t&);
+    bool onTouchMove(const wf::touch::gesture_event_t&);
 
     void addTouchGesture(std::unique_ptr<wf::touch::gesture_t> gesture);
     void addMultiFingerGesture(

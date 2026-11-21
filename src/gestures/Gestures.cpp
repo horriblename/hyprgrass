@@ -117,7 +117,7 @@ bool IGestureManager::onTouchUp(const wf::touch::gesture_event_t& ev) {
     return this->eventForwardingInhibited();
 }
 
-FindGestureResult IGestureManager::onTouchMove(const wf::touch::gesture_event_t& ev) {
+bool IGestureManager::onTouchMove(const wf::touch::gesture_event_t& ev) {
     this->updateGestures(ev);
     this->m_sGestureState.update(ev);
 
@@ -125,7 +125,7 @@ FindGestureResult IGestureManager::onTouchMove(const wf::touch::gesture_event_t&
         this->dragGestureUpdate(ev);
     }
 
-    return this->eventForwardingInhibited() ? FindGestureResult::FOUND : FindGestureResult::NONE;
+    return this->eventForwardingInhibited();
 }
 
 GestureDirection IGestureManager::find_swipe_edges(wf::touch::point_t point, int edge_margin) {

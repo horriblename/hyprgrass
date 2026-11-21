@@ -667,7 +667,7 @@ bool GestureManager::onTouchMove(ITouch::SMotionEvent ev) {
         .pos    = pos,
     };
 
-    const bool block = IGestureManager::onTouchMove(gesture_event) != FindGestureResult::NONE;
+    const bool block = IGestureManager::onTouchMove(gesture_event);
     return this->holdTouchMove(ev, block);
 }
 
