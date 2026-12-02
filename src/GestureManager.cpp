@@ -140,8 +140,13 @@ bool GestureManager::handleDragGesture(const DragGestureEvent& gev) {
                     bool inGrabArea = notInRealWindow && grab.containsPoint(touchPos);
 
                     if ((onTiledGap || inGrabArea) && !w->hasPopupAt(touchPos)) {
-                        if (!g_layoutManager->dragController()->target())
+
+                        if (!g_layoutManager->dragController()->target()) {
+                            const auto pos = this->m_sGestureState.get_center().current;
+                            Pointer::pointerController()->warpTo(Vector2D(pos.x, pos.y));
+                            g_pInputManager->simulateMouseMovement();
                             g_layoutManager->beginDragTarget(w->layoutTarget(), MBIND_RESIZE);
+                        }
 
                         auto oldGapsIn           = *static_cast<Config::CCssGapData*>(PGAPSINDATA.ptr());
                         this->resizeOnBorderInfo = {
