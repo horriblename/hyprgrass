@@ -247,11 +247,16 @@ FindGestureResult GestureManager::handleGestureBind(std::string bind, GestureEve
                 }
                 break;
 
-            default: {
+            case GestureEventType::DRAG_BEGIN:
+            case GestureEventType::DRAG_END: {
                 if (!k->mouse) {
                     // only mouse actions are considered on drag begin/end
                     continue;
                 }
+
+                const auto pos = this->m_sGestureState.get_center().current;
+                Pointer::pointerController()->warpTo(Vector2D(pos.x, pos.y));
+                g_pInputManager->simulateMouseMovement();
 
                 bool pressed          = type == GestureEventType::DRAG_BEGIN;
                 this->mouseBindActive = pressed;
