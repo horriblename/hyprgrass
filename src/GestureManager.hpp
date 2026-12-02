@@ -16,12 +16,6 @@
 #include <hyprland/src/protocols/core/Seat.hpp>
 #undef private
 
-enum class GestureEventType {
-    DRAG_BEGIN,
-    DRAG_END,
-    COMPLETED, // CompletedGestureEvent
-};
-
 // compat adapter
 struct HyprgrassBind {
     std::string key;
@@ -98,8 +92,7 @@ class GestureManager final : public IGestureManager {
     SMonitorArea getMonitorArea() const override;
 
   protected:
-    FindGestureResult findCompletedGesture(const CompletedGestureEvent& gev) const override;
-    FindGestureResult handleCompletedGesture(const CompletedGestureEvent& gev) override;
+    FindGestureResult handleCompletedGesture(const CompletedGestureEvent& gev, const FoundGestures& found) override;
     void handleCancelledGesture() override;
 
     void debugLog(const std::string& msg) override;
@@ -161,7 +154,8 @@ class GestureManager final : public IGestureManager {
     // used by trackpadGesture* functions
     wf::touch::point_t emulatedSwipePoint;
 
-    FindGestureResult handleGestureBind(std::string bind, GestureEventType);
+    // executes the given binds, previously found by findGestureBind
+    FindGestureResult handleGestureBind(const std::string& bind, GestureEventType, const FoundGestures& found);
 
     // converts wlr touch event positions (number between 0.0 to 1.0) to pixel position,
     // takes into consideration monitor size and offset
@@ -176,16 +170,16 @@ class GestureManager final : public IGestureManager {
     void trackpadGestureUpdate(uint32_t time);
     void trackpadGestureEnd(uint32_t time);
 
-    bool handleDragGesture(const DragGestureEvent& gev) override;
+    bool handleDragGesture(const DragGestureEvent& gev, const FoundGestures& found) override;
     void dragGestureUpdate(const wf::touch::gesture_event_t&) override;
-    void handleDragGestureEnd(const DragGestureEvent& gev) override;
+    void handleDragGestureEnd(const DragGestureEvent& gev, const FoundGestures& found) override;
 
     void updateLongPressTimer(uint32_t current_time, uint32_t delay) override;
     void stopLongPressTimer() override;
 
     void sendCancelEventsToWindows() override;
 
-    FindGestureResult findGestureBind(std::string bind, GestureEventType type) const;
+    FoundGestures findGestureBind(const std::string& bind) const override;
 };
 
 inline std::unique_ptr<GestureManager> g_pGestureManager;

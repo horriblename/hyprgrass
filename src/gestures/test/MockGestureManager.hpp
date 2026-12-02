@@ -20,6 +20,8 @@ class CMockGestureManager final : public IGestureManager {
     FindGestureResult completedEventsResult;
     bool handlesDragEvents;
 
+    mutable size_t findGestureBindCalls = 0;
+
     bool triggered        = false;
     bool cancelled        = false;
     bool dragEnded        = false;
@@ -69,11 +71,11 @@ class CMockGestureManager final : public IGestureManager {
         return {pos->x, pos->y};
     }
 
-    FindGestureResult findCompletedGesture(const CompletedGestureEvent& gev) const override;
-    FindGestureResult handleCompletedGesture(const CompletedGestureEvent& gev) override;
-    bool handleDragGesture(const DragGestureEvent& gev) override;
+    FoundGestures findGestureBind(const std::string&) const override;
+    FindGestureResult handleCompletedGesture(const CompletedGestureEvent& gev, const FoundGestures& found) override;
+    bool handleDragGesture(const DragGestureEvent& gev, const FoundGestures& found) override;
     void dragGestureUpdate(const wf::touch::gesture_event_t&) override;
-    void handleDragGestureEnd(const DragGestureEvent& gev) override;
+    void handleDragGestureEnd(const DragGestureEvent& gev, const FoundGestures& found) override;
     void handleCancelledGesture() override;
 
     void updateLongPressTimer(uint32_t current_time, uint32_t delay) override {}

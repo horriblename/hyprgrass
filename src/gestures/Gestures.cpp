@@ -13,6 +13,7 @@ void IGestureManager::updateGestures(const wf::touch::gesture_event_t& ev) {
         this->inhibitTouchEvents       = false;
         this->activeDragGesture        = std::nullopt;
         this->promisedCompletedGesture = std::nullopt;
+        this->cachedFoundGestures      = std::nullopt;
     }
     bool should_reset      = m_sGestureState.fingers.size() == 1 && ev.type == wf::touch::EVENT_TYPE_TOUCH_DOWN;
     this->gestureTriggered = false;
@@ -34,17 +35,25 @@ void IGestureManager::cancelTouchEventsOnAllWindows() {
     }
 }
 
+FoundGestures IGestureManager::findGestureBindOnce(const std::string& bind) {
+    if (!this->cachedFoundGestures) {
+        this->cachedFoundGestures = this->findGestureBind(bind);
+    }
+
+    return *this->cachedFoundGestures;
+}
+
 FindGestureResult IGestureManager::reserveCompletedGesture(const CompletedGestureEvent& gev) {
     if (this->gestureTriggered) {
         return FindGestureResult::NONE;
     }
 
-    auto result = this->findCompletedGesture(gev);
-    if (result != FindGestureResult::NONE) {
+    const auto found = this->findGestureBindOnce(gev.to_string());
+    if (found.status != FindGestureResult::NONE) {
         this->promisedCompletedGesture = gev;
     }
 
-    return result;
+    return found.status;
 }
 
 FindGestureResult IGestureManager::emitCompletedGesture(const CompletedGestureEvent& gev) {
@@ -56,7 +65,12 @@ FindGestureResult IGestureManager::emitCompletedGesture(const CompletedGestureEv
         return FindGestureResult::NONE;
     }
 
-    auto result = this->handleCompletedGesture(gev);
+    const auto found = this->findGestureBindOnce(gev.to_string());
+    if (found.status == FindGestureResult::NONE) {
+        return FindGestureResult::NONE;
+    }
+
+    auto result = this->handleCompletedGesture(gev, found);
     if (result != FindGestureResult::NONE) {
         this->gestureTriggered = true;
         this->stopLongPressTimer();
@@ -70,7 +84,8 @@ bool IGestureManager::emitDragGesture(const DragGestureEvent& gev) {
         return false;
     }
 
-    bool handled = this->handleDragGesture(gev);
+    const auto found = this->findGestureBindOnce(gev.to_string());
+    bool handled     = this->handleDragGesture(gev, found);
     if (handled) {
         this->gestureTriggered  = true;
         this->activeDragGesture = std::optional(gev);
@@ -83,7 +98,8 @@ bool IGestureManager::emitDragGesture(const DragGestureEvent& gev) {
 bool IGestureManager::emitDragGestureEnd(const DragGestureEvent& gev) {
     if (this->activeDragGesture.has_value() && this->activeDragGesture->type == gev.type) {
 
-        this->handleDragGestureEnd(gev);
+        const auto found = this->findGestureBindOnce(gev.to_string());
+        this->handleDragGestureEnd(gev, found);
         this->activeDragGesture = std::nullopt;
         return true;
     }
