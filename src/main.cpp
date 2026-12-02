@@ -130,7 +130,7 @@ int newBind(lua_State* L) {
             L, "hyprgrass.bind: expected a table { mod, pattern, dispatcher, args }"
         );
 
-    SKeybind bind{};
+    HyprgrassBind bind{};
 
     // Parse the table structure
     {
@@ -168,9 +168,6 @@ int newBind(lua_State* L) {
             }
             bind.key = maybeGesture.value().to_string();
         }
-
-        // TODO: idk what this is
-        bind.displayKey = bind.key;
     }
 
     lua_getfield(L, 1, "action");
@@ -184,13 +181,11 @@ int newBind(lua_State* L) {
     bind.luaFn = Config::Lua::CLuaRef{Config::Lua::mgr()->luaStateLifetime(), L, -1};
     lua_pop(L, 1);
 
-    bind.handler = "__lua";
-
     bind.mouse        = luaTableGetBool(L, 1, "mouse");
     bind.locked       = luaTableGetBool(L, 1, "locked");
     bind.nonConsuming = luaTableGetBool(L, 1, "non_consuming");
 
-    g_pGestureManager->internalBinds.emplace_back(makeShared<SKeybind>(std::move(bind)));
+    g_pGestureManager->internalBinds.emplace_back(makeShared<HyprgrassBind>(std::move(bind)));
 
     return 0;
 }
@@ -550,10 +545,10 @@ SDispatchResult listInternalBinds(std::string) {
     LOG(Log::DEBUG, "[hyprgrass] Listing internal binds:");
     for (const auto& bind : g_pGestureManager->internalBinds) {
         LOG(Log::DEBUG, "[hyprgrass] | gesture: {}", bind->key);
-        LOG(Log::DEBUG, "[hyprgrass] |     dispatcher: {}", bind->handler);
-        LOG(Log::DEBUG, "[hyprgrass] |     arg: {}", bind->arg);
         LOG(Log::DEBUG, "[hyprgrass] |     mouse: {}", bind->mouse);
         LOG(Log::DEBUG, "[hyprgrass] |     locked: {}", bind->locked);
+        LOG(Log::DEBUG, "[hyprgrass] |     nonConsuming: {}", bind->nonConsuming);
+        // TODO: modmask?
         LOG(Log::DEBUG, "[hyprgrass] |");
     }
 

@@ -23,13 +23,10 @@ enum class GestureEventType {
 };
 
 // compat adapter
-struct SKeybind {
+struct HyprgrassBind {
     std::string key;
-    std::string handler;
-    std::string arg;
     // only set for handler == "__lua": the dispatcher function to call
     Config::Lua::CLuaRef luaFn;
-    std::string displayKey;
     bool mouse        = false;
     bool locked       = false;
     bool nonConsuming = false;
@@ -75,7 +72,7 @@ struct Cfg {
 class GestureManager final : public IGestureManager {
   public:
     uint32_t long_press_next_trigger_time;
-    std::vector<SP<SKeybind>> internalBinds;
+    std::vector<SP<HyprgrassBind>> internalBinds;
 
     GestureManager();
     ~GestureManager();
