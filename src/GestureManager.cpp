@@ -27,7 +27,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <ranges>
 #include <vector>
 
 constexpr int RESIZE_BORDER_GAP_INCREMENT = 10;
@@ -180,33 +179,14 @@ bool GestureManager::handleDragGesture(const DragGestureEvent& gev) {
     return false;
 }
 
-// Adapt new hyprland keybind type back to the old one (hacky compat for now)
-static std::vector<SP<SKeybind>> keybindsToSKeybinds() {
-    std::vector<SP<SKeybind>> binds;
-    for (const auto& k : Keybinds::mgr()->registry().binds())
-        binds.emplace_back(
-            makeShared<SKeybind>(SKeybind{
-                .key          = k->metadata().displayKey,
-                .arg          = k->metadata().argument,
-                .displayKey   = k->metadata().displayKey,
-                .mouse        = k->hasFlag(Keybinds::BIND_FLAG_MOUSE),
-                .locked       = k->hasFlag(Keybinds::BIND_FLAG_LOCKED),
-                .nonConsuming = k->hasFlag(Keybinds::BIND_FLAG_NON_CONSUMING),
-                .modmask      = static_cast<uint32_t>(k->modifierMask()),
-            })
-        );
-    return binds;
-}
-
 FindGestureResult GestureManager::findGestureBind(std::string bind, GestureEventType type) const {
     LOG(Log::DEBUG, "[hyprgrass] Looking for binds matching: {}", bind);
 
     auto result = FindGestureResult::NONE;
 
-    auto allBinds   = std::ranges::views::join(std::array{keybindsToSKeybinds(), this->internalBinds});
     const auto MODS = static_cast<uint32_t>(g_pInputManager->getModsFromAllKBs());
 
-    for (const auto& k : allBinds) {
+    for (const auto& k : this->internalBinds) {
         if (k->key != bind)
             continue;
 
@@ -232,10 +212,9 @@ FindGestureResult GestureManager::handleGestureBind(std::string bind, GestureEve
     auto found = FindGestureResult::NONE;
     LOG(Log::DEBUG, "[hyprgrass] Looking for binds matching: {}", bind);
 
-    auto allBinds   = std::ranges::views::join(std::array{keybindsToSKeybinds(), this->internalBinds});
     const auto MODS = static_cast<uint32_t>(g_pInputManager->getModsFromAllKBs());
 
-    for (const auto& k : allBinds) {
+    for (const auto& k : this->internalBinds) {
         if (k->key != bind)
             continue;
 
