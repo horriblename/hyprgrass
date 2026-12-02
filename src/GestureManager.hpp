@@ -25,11 +25,8 @@ enum class GestureEventType {
 // compat adapter
 struct SKeybind {
     std::string key;
-    std::string handler;
-    std::string arg;
     // only set for handler == "__lua": the dispatcher function to call
     Config::Lua::CLuaRef luaFn;
-    std::string displayKey;
     bool mouse        = false;
     bool locked       = false;
     bool nonConsuming = false;

@@ -187,7 +187,6 @@ static std::vector<SP<SKeybind>> keybindsToSKeybinds() {
         binds.emplace_back(
             makeShared<SKeybind>(SKeybind{
                 .key          = k->metadata().displayKey,
-                .handler      = k->metadata().handler,
                 .arg          = k->metadata().argument,
                 .displayKey   = k->metadata().displayKey,
                 .mouse        = k->hasFlag(Keybinds::BIND_FLAG_MOUSE),
@@ -209,9 +208,6 @@ FindGestureResult GestureManager::findGestureBind(std::string bind, GestureEvent
 
     for (const auto& k : allBinds) {
         if (k->key != bind)
-            continue;
-
-        if (k->handler == "pass")
             continue;
 
         if (k->locked != g_pSessionLockManager->isSessionLocked())
@@ -243,9 +239,6 @@ FindGestureResult GestureManager::handleGestureBind(std::string bind, GestureEve
         if (k->key != bind)
             continue;
 
-        if (k->handler == "pass")
-            continue;
-
         if (k->locked != g_pSessionLockManager->isSessionLocked())
             continue;
 
@@ -253,8 +246,8 @@ FindGestureResult GestureManager::handleGestureBind(std::string bind, GestureEve
             continue;
 
         // Should never happen, as we check in the ConfigManager, but oh well
-        if (k->handler != "__lua" || !k->luaFn.state()) {
-            LOG(Log::ERR, "Invalid handler in a keybind! (handler {} is not a lua function)", k->handler);
+        if (!k->luaFn.state()) {
+            LOG(Log::ERR, "Invalid lua state in a hyprgrass.bind! {}", bind);
             continue;
         }
 
