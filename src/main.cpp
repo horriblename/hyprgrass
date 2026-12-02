@@ -130,7 +130,7 @@ int newBind(lua_State* L) {
             L, "hyprgrass.bind: expected a table { mod, pattern, dispatcher, args }"
         );
 
-    SKeybind bind{};
+    HyprgrassBind bind{};
 
     // Parse the table structure
     {
@@ -185,7 +185,7 @@ int newBind(lua_State* L) {
     bind.locked       = luaTableGetBool(L, 1, "locked");
     bind.nonConsuming = luaTableGetBool(L, 1, "non_consuming");
 
-    g_pGestureManager->internalBinds.emplace_back(makeShared<SKeybind>(std::move(bind)));
+    g_pGestureManager->internalBinds.emplace_back(makeShared<HyprgrassBind>(std::move(bind)));
 
     return 0;
 }
