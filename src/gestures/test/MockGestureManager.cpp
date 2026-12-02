@@ -7,18 +7,21 @@ void hyprgrass_debug(const std::string& s) {
     std::cout << "[debug] " << s << "\n";
 }
 
-FindGestureResult CMockGestureManager::findCompletedGesture(const CompletedGestureEvent& gev) const {
-    return this->completedEventsResult;
+FoundGestures CMockGestureManager::findGestureBind(const std::string&) const {
+    ++this->findGestureBindCalls;
+    return FoundGestures{.status = this->completedEventsResult};
 }
 
-FindGestureResult CMockGestureManager::handleCompletedGesture(const CompletedGestureEvent& gev) {
+FindGestureResult CMockGestureManager::handleCompletedGesture(
+    const CompletedGestureEvent& gev, const FoundGestures& found
+) {
     std::cout << "gesture triggered: " << gev.to_string() << "\n";
-    if (this->completedEventsResult != FindGestureResult::NONE)
+    if (found.status != FindGestureResult::NONE)
         this->triggered = true;
-    return this->completedEventsResult;
+    return found.status;
 }
 
-bool CMockGestureManager::handleDragGesture(const DragGestureEvent& gev) {
+bool CMockGestureManager::handleDragGesture(const DragGestureEvent& gev, const FoundGestures& found) {
     std::cout << "drag started: " << gev.to_string() << "\n";
     return this->handlesDragEvents;
 }
@@ -27,7 +30,7 @@ void CMockGestureManager::dragGestureUpdate(const wf::touch::gesture_event_t& ge
     std::cout << "drag update" << std::endl;
 }
 
-void CMockGestureManager::handleDragGestureEnd(const DragGestureEvent& gev) {
+void CMockGestureManager::handleDragGestureEnd(const DragGestureEvent& gev, const FoundGestures& found) {
     std::cout << "drag end: " << gev.to_string() << "\n";
     this->dragEnded = true;
 }

@@ -18,6 +18,20 @@ enum class FindGestureResult {
     FOUND,
 };
 
+enum class GestureEventType {
+    DRAG_BEGIN,
+    DRAG_END,
+    COMPLETED,
+};
+
+struct FoundGestures {
+    FindGestureResult status;
+    // not ideal since configuration can change between gesture recognised and
+    // gesture actually executed, but alternatives include templates or type
+    // casting that I'd rather not
+    std::vector<int> id;
+};
+
 /*
  * Interface; there's only @CGestures and the mock gesture manager for testing
  * that implements this
@@ -72,21 +86,25 @@ class IGestureManager {
     GestureDirection find_swipe_edges(wf::touch::point_t point, int edge_margin);
     virtual SMonitorArea getMonitorArea() const = 0;
 
-    // checks if the gesture event has a corresponding handler. longpress skips this
-    // and calls handleCompletedGesture directly because it's CompletedGestureEvent
-    // is emitted at drag begin.
-    virtual FindGestureResult findCompletedGesture(const CompletedGestureEvent& gev) const = 0;
+    // Returns the gesture lookup for the current touch sequence. findGestureBind
+    // is only called once per sequence; later completed/drag phases reuse it.
+    FoundGestures findGestureBindOnce(const std::string& bind);
+
+    // searches for gestures whose bind matches @bind. The result contains the
+    // indices of matching gestures; actual execution is handled by
+    // handleCompletedGesture/handleDragGesture.
+    virtual FoundGestures findGestureBind(const std::string& bind) const = 0;
     // handles gesture events and returns whether or not the event is used.
-    virtual FindGestureResult handleCompletedGesture(const CompletedGestureEvent& gev) = 0;
+    virtual FindGestureResult handleCompletedGesture(const CompletedGestureEvent& gev, const FoundGestures& found) = 0;
 
     // called at the start of drag evetns and returns whether or not the event is used.
-    virtual bool handleDragGesture(const DragGestureEvent& gev) = 0;
+    virtual bool handleDragGesture(const DragGestureEvent& gev, const FoundGestures& found) = 0;
 
     // called on every touch event while a drag gesture is active
     virtual void dragGestureUpdate(const wf::touch::gesture_event_t&) = 0;
 
     // called at the end of a drag event
-    virtual void handleDragGestureEnd(const DragGestureEvent& gev) = 0;
+    virtual void handleDragGestureEnd(const DragGestureEvent& gev, const FoundGestures& found) = 0;
 
     // this function should cleanup after drag gestures
     virtual void handleCancelledGesture() = 0;
@@ -101,6 +119,10 @@ class IGestureManager {
     bool inhibitTouchEvents;
     bool gestureTriggered; // A drag/completed gesture is triggered
     std::optional<DragGestureEvent> activeDragGesture;
+
+    // Cached result of the gesture lookup for the current touch sequence.
+    std::optional<FoundGestures> cachedFoundGestures;
+
     std::optional<CompletedGestureEvent> promisedCompletedGesture;
 
     // this function is called when needed to send "cancel touch" events to

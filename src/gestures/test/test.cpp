@@ -108,6 +108,7 @@ void ProcessEvent(CMockGestureManager& gm, const wf::touch::gesture_event_t& ev)
             gm.onTouchMove(ev);
             break;
     }
+    CHECK(gm.findGestureBindCalls <= 1);
 }
 
 void ProcessEvents(CMockGestureManager& gm, ExpectResult expect, const std::vector<TouchEvent>& events) {
