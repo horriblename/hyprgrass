@@ -140,8 +140,13 @@ bool GestureManager::handleDragGesture(const DragGestureEvent& gev, const FoundG
                     bool inGrabArea = notInRealWindow && grab.containsPoint(touchPos);
 
                     if ((onTiledGap || inGrabArea) && !w->hasPopupAt(touchPos)) {
-                        if (!g_layoutManager->dragController()->target())
+
+                        if (!g_layoutManager->dragController()->target()) {
+                            const auto pos = this->m_sGestureState.get_center().current;
+                            Pointer::pointerController()->warpTo(Vector2D(pos.x, pos.y));
+                            g_pInputManager->simulateMouseMovement();
                             g_layoutManager->beginDragTarget(w->layoutTarget(), MBIND_RESIZE);
+                        }
 
                         auto oldGapsIn           = *static_cast<Config::CCssGapData*>(PGAPSINDATA.ptr());
                         this->resizeOnBorderInfo = {
@@ -251,11 +256,16 @@ GestureManager::handleGestureBind(const std::string& bind, GestureEventType type
                 }
                 break;
 
-            default: {
+            case GestureEventType::DRAG_BEGIN:
+            case GestureEventType::DRAG_END: {
                 if (!k->mouse) {
                     // only mouse actions are considered on drag begin/end
                     continue;
                 }
+
+                const auto pos = this->m_sGestureState.get_center().current;
+                Pointer::pointerController()->warpTo(Vector2D(pos.x, pos.y));
+                g_pInputManager->simulateMouseMovement();
 
                 bool pressed          = type == GestureEventType::DRAG_BEGIN;
                 this->mouseBindActive = pressed;
