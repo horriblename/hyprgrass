@@ -231,13 +231,17 @@ bool GestureManager::checkLuaCondition(const HyprgrassBind& bind) const {
             lua_pushnil(L);
         lua_setfield(L, -2, "monitor");
 
-        if (const auto layer = this->touchStartLayer.lock())
-            Config::Lua::Objects::CLuaLayerSurface::push(L, layer->m_self);
-        else if (const auto window = this->touchStartWindow.lock())
+        if (const auto window = this->touchStartWindow.lock())
             Config::Lua::Objects::CLuaWindow::push(L, window->m_self);
         else
             lua_pushnil(L);
-        lua_setfield(L, -2, "focus");
+        lua_setfield(L, -2, "window");
+
+        if (const auto layer = this->touchStartLayer.lock())
+            Config::Lua::Objects::CLuaLayerSurface::push(L, layer->m_self);
+        else
+            lua_pushnil(L);
+        lua_setfield(L, -2, "layer_surface");
 
         return 1;
     };
