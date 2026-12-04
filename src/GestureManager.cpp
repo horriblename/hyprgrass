@@ -8,10 +8,15 @@
 #include <hyprland/src/config/ConfigValue.hpp>
 #include <hyprland/src/config/lua/ConfigManager.hpp>
 #include <hyprland/src/config/lua/LuaCaller.hpp>
+#include <hyprland/src/config/lua/objects/LuaLayerSurface.hpp>
+#include <hyprland/src/config/lua/objects/LuaMonitor.hpp>
+#include <hyprland/src/config/lua/objects/LuaWindow.hpp>
 #include <hyprland/src/config/shared/actions/ConfigActions.hpp>
 #include <hyprland/src/config/shared/complex/ComplexDataTypes.hpp>
 #include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/desktop/state/ViewState.hpp>
+#include <hyprland/src/desktop/view/LayerSurface.hpp>
+#include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
 #include <hyprland/src/keybinds/Manager.hpp>
 #include <hyprland/src/layout/LayoutManager.hpp>
@@ -112,9 +117,7 @@ bool GestureManager::handleDragGesture(const DragGestureEvent& gev, const FoundG
 
         case GestureType::LONG_PRESS:
             if (g_pSessionLockManager->isSessionLocked()) {
-                return this->handleGestureBind(
-                           bind, GestureEventType::DRAG_BEGIN, found
-                       ) != FindGestureResult::NONE;
+                return this->handleGestureBind(bind, GestureEventType::DRAG_BEGIN, found) != FindGestureResult::NONE;
             }
 
             if (RESIZE_LONG_PRESS->value() && gev.finger_count == 1) {
@@ -163,17 +166,13 @@ bool GestureManager::handleDragGesture(const DragGestureEvent& gev, const FoundG
             if (this->trackpadGestureBegin(gev))
                 return true;
 
-            return this->handleGestureBind(
-                       bind, GestureEventType::DRAG_BEGIN, found
-                   ) != FindGestureResult::NONE;
+            return this->handleGestureBind(bind, GestureEventType::DRAG_BEGIN, found) != FindGestureResult::NONE;
 
         case GestureType::PINCH:
             if (this->trackpadGestureBegin(gev))
                 return true;
 
-            return this->handleGestureBind(
-                       bind, GestureEventType::DRAG_BEGIN, found
-                   ) != FindGestureResult::NONE;
+            return this->handleGestureBind(bind, GestureEventType::DRAG_BEGIN, found) != FindGestureResult::NONE;
             break;
         case GestureType::TAP:
             // tap does not trigger drag
@@ -202,12 +201,60 @@ FoundGestures GestureManager::findGestureBind(const std::string& bind) const {
         if (k->modmask != MODS)
             continue;
 
+        if (!this->checkLuaCondition(*k))
+            continue;
+
         found.id.push_back(static_cast<int>(i));
         found.status =
             std::max(found.status, k->nonConsuming ? FindGestureResult::NON_CONSUMING : FindGestureResult::FOUND);
     }
 
     return found;
+}
+
+bool GestureManager::checkLuaCondition(const HyprgrassBind& bind) const {
+    if (!bind.condition.state())
+        return true;
+
+    auto luaMgr = dynamicPointerCast<Config::Lua::CConfigManager>(WP<Config::IConfigManager>(Config::mgr()));
+    if (!luaMgr)
+        return false;
+
+    bool matches = false;
+
+    const auto pushArgs = [this](lua_State* L) {
+        lua_newtable(L);
+
+        if (this->touchStartMonitor)
+            Config::Lua::Objects::CLuaMonitor::push(L, this->touchStartMonitor->m_self);
+        else
+            lua_pushnil(L);
+        lua_setfield(L, -2, "monitor");
+
+        if (const auto layer = this->touchStartLayer.lock())
+            Config::Lua::Objects::CLuaLayerSurface::push(L, layer->m_self);
+        else if (const auto window = this->touchStartWindow.lock())
+            Config::Lua::Objects::CLuaWindow::push(L, window->m_self);
+        else
+            lua_pushnil(L);
+        lua_setfield(L, -2, "focus");
+
+        return 1;
+    };
+
+    const auto readResult = [&matches](lua_State* L) { matches = lua_toboolean(L, -1); };
+
+    const auto result = luaMgr->caller().call(
+        bind.condition, Config::Lua::CLuaCaller::LUA_TIMEOUT_KEYBIND_CALLBACK_MS, "hyprgrass bind condition", pushArgs,
+        readResult
+    );
+
+    if (!result) {
+        LOG(Log::ERR, "[hyprgrass] error evaluating bind condition: {}", result.error());
+        return false;
+    }
+
+    return matches;
 }
 
 // bind is the name of the gesture event.
@@ -276,6 +323,10 @@ GestureManager::handleGestureBind(const std::string& bind, GestureEventType type
         }
     }
 
+    this->touchStartMonitor.reset();
+    this->touchStartWindow.reset();
+    this->touchStartLayer.reset();
+
     return result;
 }
 
@@ -328,9 +379,7 @@ void GestureManager::handleDragGestureEnd(const DragGestureEvent& gev, const Fou
     const auto bind = gev.to_string();
 
     if (g_pSessionLockManager->isSessionLocked()) {
-        this->handleGestureBind(
-            bind, GestureEventType::DRAG_END, found
-        );
+        this->handleGestureBind(bind, GestureEventType::DRAG_END, found);
         return;
     }
 
@@ -357,9 +406,7 @@ void GestureManager::handleDragGestureEnd(const DragGestureEvent& gev, const Fou
 
             // longpress already triggered CompletedGesture on timeout
             if (this->mouseBindActive) {
-                this->handleGestureBind(
-                    bind, GestureEventType::DRAG_END, found
-                );
+                this->handleGestureBind(bind, GestureEventType::DRAG_END, found);
             }
 
             return;
@@ -369,9 +416,7 @@ void GestureManager::handleDragGestureEnd(const DragGestureEvent& gev, const Fou
             }
             break;
         case GestureType::PINCH:
-            this->handleGestureBind(
-                bind, GestureEventType::DRAG_END, found
-            );
+            this->handleGestureBind(bind, GestureEventType::DRAG_END, found);
             return;
         case GestureType::TAP:
             // tap does not trigger drag
@@ -571,6 +616,10 @@ bool GestureManager::onTouchDown(ITouch::SDownEvent ev) {
     if (first) {
         this->touchedResources.clear();
         this->activeTrackpadGesture = nullptr;
+
+        this->touchStartMonitor = monitor;
+        this->touchStartLayer   = g_pInputManager->m_foundLSToFocus;
+        this->touchStartWindow  = this->touchStartLayer.lock() ? PHLWINDOWREF{} : g_pInputManager->m_foundWindowToFocus;
     }
 
     // NOTE @wlr_touch_down_event.x and y uses a number between 0 and 1 to

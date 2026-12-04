@@ -21,6 +21,7 @@ struct HyprgrassBind {
     std::string key;
     // only set for handler == "__lua": the dispatcher function to call
     Config::Lua::CLuaRef luaFn;
+    Config::Lua::CLuaRef condition;
     bool mouse        = false;
     bool locked       = false;
     bool nonConsuming = false;
@@ -154,6 +155,11 @@ class GestureManager final : public IGestureManager {
     // used by trackpadGesture* functions
     wf::touch::point_t emulatedSwipePoint;
 
+    // Focus captured on the first touch down of the current touch sequence.
+    PHLMONITOR touchStartMonitor;
+    PHLWINDOWREF touchStartWindow;
+    PHLLSREF touchStartLayer;
+
     // executes the given binds, previously found by findGestureBind
     FindGestureResult handleGestureBind(const std::string& bind, GestureEventType, const FoundGestures& found);
 
@@ -180,6 +186,7 @@ class GestureManager final : public IGestureManager {
     void sendCancelEventsToWindows() override;
 
     FoundGestures findGestureBind(const std::string& bind) const override;
+    bool checkLuaCondition(const HyprgrassBind& bind) const;
 };
 
 inline std::unique_ptr<GestureManager> g_pGestureManager;

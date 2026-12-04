@@ -82,8 +82,14 @@ hl.plugin.hyprgrass.bind {
     locked : boolean?,
     mouse : boolean?, -- currently only works with longpress
     non_consuming : boolean?, 
+    condition : (fun(ctx: {monitor: HL.Monitor, focus: HL.Window|HL.LayerSurface|nil}): boolean|nil)?,
 }
 ```
+
+`condition` is optional. It is evaluated when the bind is looked up and receives
+the monitor plus the window or layer surface you **first touch**. That focus is
+captured once at the start of the sequence, so it does not follow focus changes
+caused by the gesture itself. Returning `false` or `nil` skips the bind.
 
 `pattern` is almost the same as the `pattern` in
 [`hyprgrass.gesture`](#hyrgrassgesture-syntax), with two differences:
@@ -128,7 +134,28 @@ hl.plugin.hyprgrass.bind {
     pattern = {kind = "pinch", fingers = 3, direction = "zoomin"}
     action = hl.dsp.exec_cmd("foot"),
 }
+
+-- only close the gesture when the first touch landed on firefox:
+hl.plugin.hyprgrass.bind {
+    pattern = {kind = "swipe", fingers = 3, direction = "up"},
+    action = hl.dsp.window.close(),
+    condition = function(ctx)
+        return ctx.focus ~= nil and ctx.focus.class == "firefox"
+    end,
+}
+
+-- ...or when it landed on the bar (a layer surface):
+hl.plugin.hyprgrass.bind {
+    pattern = {kind = "tap", fingers = 3},
+    action = hl.dsp.exec_cmd("foot"),
+    condition = function(ctx)
+        return ctx.focus ~= nil and ctx.focus.namespace == "waybar"
+    end,
+}
 ```
+
+`ctx.focus` is `nil` when the first touch did not land on a window or layer
+surface; because only one of them is passed, check the object you expect.
 
 ### `hyprgrass-gesture`
 
