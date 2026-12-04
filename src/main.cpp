@@ -185,6 +185,20 @@ int newBind(lua_State* L) {
     bind.locked       = luaTableGetBool(L, 1, "locked");
     bind.nonConsuming = luaTableGetBool(L, 1, "non_consuming");
 
+    {
+        Hyprutils::Utils::CScopeGuard x([L] { lua_pop(L, 1); });
+
+        lua_getfield(L, 1, "condition");
+        if (!lua_isnil(L, -1)) {
+            if (!lua_isfunction(L, -1))
+                return Config::Lua::Bindings::Internal::configError(
+                    L, "hyprgrass.bind: condition must be a function or nil"
+                );
+
+            bind.condition = Config::Lua::CLuaRef{Config::Lua::mgr()->luaStateLifetime(), L, -1};
+        }
+    }
+
     g_pGestureManager->internalBinds.emplace_back(makeShared<HyprgrassBind>(std::move(bind)));
 
     return 0;
@@ -548,6 +562,7 @@ SDispatchResult listInternalBinds(std::string) {
         LOG(Log::DEBUG, "[hyprgrass] |     mouse: {}", bind->mouse);
         LOG(Log::DEBUG, "[hyprgrass] |     locked: {}", bind->locked);
         LOG(Log::DEBUG, "[hyprgrass] |     nonConsuming: {}", bind->nonConsuming);
+        LOG(Log::DEBUG, "[hyprgrass] |     condition: {}", bind->condition.state() ? "yes" : "no");
         // TODO: modmask?
         LOG(Log::DEBUG, "[hyprgrass] |");
     }
