@@ -108,7 +108,10 @@ void ProcessEvent(CMockGestureManager& gm, const wf::touch::gesture_event_t& ev)
             gm.onTouchMove(ev);
             break;
     }
-    CHECK(gm.findGestureBindCalls <= 1);
+    // binds are looked up at most once per touch sequence and bind string
+    for (const auto& [bind, calls] : gm.findGestureBindCalls) {
+        CHECK_MESSAGE(calls <= 1, bind);
+    }
 }
 
 void ProcessEvents(CMockGestureManager& gm, ExpectResult expect, const std::vector<TouchEvent>& events) {
@@ -658,6 +661,25 @@ TEST_CASE("Edge Swipe: completed takes priority over drag gesture when both enab
     };
     ProcessEvents(gm, {.type = ExpectResultType::COMPLETED}, events);
     CHECK_FALSE(gm.getActiveDragGesture().has_value());
+}
+
+TEST_CASE("Edge Swipe: not taken over by the swipe recognizer when only the edge swipe is bound") {
+    log_start_of_test();
+    auto gm          = CMockGestureManager::newCompletedGestureOnlyHandler();
+    gm.boundGestures = std::vector<std::string>{"edge:1:l:r"};
+    gm.addMultiFingerGesture(SWIPE_THRESHOLD, SWIPE_INCORRECT_DRAG_TOLERANCE, &SENSITIVITY, &LONG_PRESS_DELAY);
+    gm.addEdgeSwipeGesture(
+        SWIPE_THRESHOLD, SWIPE_INCORRECT_DRAG_TOLERANCE, &SENSITIVITY, &LONG_PRESS_DELAY, &EDGE_MARGIN
+    );
+
+    const std::vector<TouchEvent> events{
+        Ev{wf::touch::EVENT_TYPE_TOUCH_DOWN, 100, 0, {5, 300}},
+        Ev{wf::touch::EVENT_TYPE_MOTION, 150, 0, {250, 300}},
+        Ev{wf::touch::EVENT_TYPE_MOTION, 200, 0, {455, 300}},
+        Ev{wf::touch::EVENT_TYPE_TOUCH_UP, 300, 0, {455, 300}},
+    };
+    ProcessEvents(gm, {.type = ExpectResultType::COMPLETED}, events);
+    CHECK(gm.lastTriggered == "edge:1:l:r");
 }
 
 TEST_CASE("Edge Swipe: non-consuming gesture does not send cancel to windows") {

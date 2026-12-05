@@ -13,7 +13,7 @@ void IGestureManager::updateGestures(const wf::touch::gesture_event_t& ev) {
         this->inhibitTouchEvents       = false;
         this->activeDragGesture        = std::nullopt;
         this->promisedCompletedGesture = std::nullopt;
-        this->cachedFoundGestures      = std::nullopt;
+        this->cachedFoundGestures.clear();
     }
     bool should_reset      = m_sGestureState.fingers.size() == 1 && ev.type == wf::touch::EVENT_TYPE_TOUCH_DOWN;
     this->gestureTriggered = false;
@@ -36,16 +36,24 @@ void IGestureManager::cancelTouchEventsOnAllWindows() {
 }
 
 FoundGestures IGestureManager::findGestureBindOnce(const std::string& bind) {
-    if (!this->cachedFoundGestures) {
-        this->cachedFoundGestures = this->findGestureBind(bind);
+    auto it = this->cachedFoundGestures.find(bind);
+    if (it == this->cachedFoundGestures.end()) {
+        it = this->cachedFoundGestures.emplace(bind, this->findGestureBind(bind)).first;
     }
 
-    return *this->cachedFoundGestures;
+    return it->second;
 }
 
 FindGestureResult IGestureManager::reserveCompletedGesture(const CompletedGestureEvent& gev) {
     if (this->gestureTriggered) {
         return FindGestureResult::NONE;
+    }
+
+    // The first recognizer to reserve a gesture keeps it; a later one (e.g. the
+    // plain swipe that every edge swipe also is) must not take it over, nor start
+    // a drag gesture in its place.
+    if (this->promisedCompletedGesture && gev != this->promisedCompletedGesture.value()) {
+        return this->findGestureBindOnce(this->promisedCompletedGesture->to_string()).status;
     }
 
     const auto found = this->findGestureBindOnce(gev.to_string());
