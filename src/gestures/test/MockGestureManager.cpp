@@ -1,4 +1,5 @@
 #include "MockGestureManager.hpp"
+#include <algorithm>
 #include <iostream>
 
 #define CONFIG_SENSITIVITY 1.0
@@ -7,8 +8,12 @@ void hyprgrass_debug(const std::string& s) {
     std::cout << "[debug] " << s << "\n";
 }
 
-FoundGestures CMockGestureManager::findGestureBind(const std::string&) const {
-    ++this->findGestureBindCalls;
+FoundGestures CMockGestureManager::findGestureBind(const std::string& bind) const {
+    ++this->findGestureBindCalls[bind];
+    if (this->boundGestures &&
+        std::find(this->boundGestures->begin(), this->boundGestures->end(), bind) == this->boundGestures->end()) {
+        return FoundGestures{.status = FindGestureResult::NONE};
+    }
     return FoundGestures{.status = this->completedEventsResult};
 }
 
@@ -16,8 +21,10 @@ FindGestureResult CMockGestureManager::handleCompletedGesture(
     const CompletedGestureEvent& gev, const FoundGestures& found
 ) {
     std::cout << "gesture triggered: " << gev.to_string() << "\n";
-    if (found.status != FindGestureResult::NONE)
-        this->triggered = true;
+    if (found.status != FindGestureResult::NONE) {
+        this->triggered     = true;
+        this->lastTriggered = gev.to_string();
+    }
     return found.status;
 }
 

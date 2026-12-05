@@ -2,7 +2,9 @@
 #include "../Gestures.hpp"
 #include "CoutLogger.hpp"
 #include "wayfire/touch/touch.hpp"
+#include <map>
 #include <memory>
+#include <string>
 #include <vector>
 
 constexpr double MONITOR_X      = 0;
@@ -20,7 +22,15 @@ class CMockGestureManager final : public IGestureManager {
     FindGestureResult completedEventsResult;
     bool handlesDragEvents;
 
-    mutable size_t findGestureBindCalls = 0;
+    // number of lookups per bind string in the current test
+    mutable std::map<std::string, size_t> findGestureBindCalls;
+
+    // if set, only these bind strings are bound (return completedEventsResult);
+    // otherwise every bind string is
+    std::optional<std::vector<std::string>> boundGestures;
+
+    // bind string of the last triggered completed gesture
+    std::string lastTriggered;
 
     bool triggered        = false;
     bool cancelled        = false;
@@ -71,7 +81,7 @@ class CMockGestureManager final : public IGestureManager {
         return {pos->x, pos->y};
     }
 
-    FoundGestures findGestureBind(const std::string&) const override;
+    FoundGestures findGestureBind(const std::string& bind) const override;
     FindGestureResult handleCompletedGesture(const CompletedGestureEvent& gev, const FoundGestures& found) override;
     bool handleDragGesture(const DragGestureEvent& gev, const FoundGestures& found) override;
     void dragGestureUpdate(const wf::touch::gesture_event_t&) override;

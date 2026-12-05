@@ -6,6 +6,8 @@
 #include "Shared.hpp"
 #include <memory>
 #include <optional>
+#include <string>
+#include <unordered_map>
 #include <wayfire/touch/touch.hpp>
 
 struct SMonitorArea {
@@ -120,8 +122,10 @@ class IGestureManager {
     bool gestureTriggered; // A drag/completed gesture is triggered
     std::optional<DragGestureEvent> activeDragGesture;
 
-    // Cached result of the gesture lookup for the current touch sequence.
-    std::optional<FoundGestures> cachedFoundGestures;
+    // Cached results of gesture lookups for the current touch sequence, keyed by
+    // the bind string. Several recognizers (e.g. edge and swipe) run at once, so a
+    // single cached result would be returned for the wrong gesture.
+    std::unordered_map<std::string, FoundGestures> cachedFoundGestures;
 
     std::optional<CompletedGestureEvent> promisedCompletedGesture;
 
