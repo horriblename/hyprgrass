@@ -48,6 +48,11 @@ FindGestureResult IGestureManager::reserveCompletedGesture(const CompletedGestur
         return FindGestureResult::NONE;
     }
 
+    // there is already a found gesture (from another gesture event)
+    if (this->promisedCompletedGesture) {
+        return FindGestureResult::NONE;
+    }
+
     const auto found = this->findGestureBindOnce(gev.to_string());
     if (found.status != FindGestureResult::NONE) {
         this->promisedCompletedGesture = gev;
@@ -81,6 +86,11 @@ FindGestureResult IGestureManager::emitCompletedGesture(const CompletedGestureEv
 
 bool IGestureManager::emitDragGesture(const DragGestureEvent& gev) {
     if (this->gestureTriggered) {
+        return false;
+    }
+
+    // there is already a found gesture (from another gesture event)
+    if (this->promisedCompletedGesture) {
         return false;
     }
 

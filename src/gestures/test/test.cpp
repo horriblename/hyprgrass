@@ -32,12 +32,15 @@ enum class ExpectResultType : int {
 struct ExpectResult {
     ExpectResultType type;
 
-    // variables below only used when type == CHECK_PROGRESS
+    // only used when type == CHECK_PROGRESS
     float progress = 0.0;
 
-    // which of the m_vGestures to use
+    // only used when type == CHECK_PROGRESS.
+    // which of the m_vGestures to use.
     // usually the first (0) in tests
     int gesture_index = 0;
+
+    std::optional<GestureEvent> gesture_type;
 };
 
 using Ev         = wf::touch::gesture_event_t;
@@ -50,12 +53,18 @@ void checkCondition(CMockGestureManager& gm, ExpectResult expect) {
             CHECK(gm.triggered);
             // implies sent cancel: might be sent earlier but must be sent at this point
             CHECK(gm.sentWindowCancel);
+            if (expect.gesture_type)
+                CHECK(gm.triggered.value() == expect.gesture_type.value());
             break;
+
         case ExpectResultType::COMPLETED_NON_CONSUMING:
             CHECK(gm.triggered);
             // the gesture was executed but not consumed: must not send a cancel
             CHECK(!gm.sentWindowCancel);
+            if (expect.gesture_type)
+                CHECK(gm.triggered.value() == expect.gesture_type.value());
             break;
+
         case ExpectResultType::DRAG_TRIGGERED:
             CHECK(gm.getActiveDragGesture().has_value());
             CHECK(gm.eventForwardingInhibited());
@@ -92,7 +101,7 @@ void checkCondition(CMockGestureManager& gm, ExpectResult expect) {
 // NOTE each event implicitly means the gesture has not been triggered/cancelled
 // yet
 void ProcessEvent(CMockGestureManager& gm, const wf::touch::gesture_event_t& ev) {
-    CHECK_FALSE(gm.triggered);
+    CHECK_FALSE(gm.triggered.has_value());
     CHECK_FALSE(gm.cancelled);
     switch (ev.type) {
         case wf::touch::EVENT_TYPE_TOUCH_DOWN:
@@ -673,6 +682,33 @@ TEST_CASE("Edge Swipe: non-consuming gesture does not send cancel to windows") {
         Ev{wf::touch::EVENT_TYPE_MOTION, 200, 0, {455, 300}},   Ev{wf::touch::EVENT_TYPE_TOUCH_UP, 300, 0, {455, 300}},
     };
     ProcessEvents(gm, {.type = ExpectResultType::COMPLETED_NON_CONSUMING}, events);
+}
+
+TEST_CASE("Edge Swipe: not taken over by the swipe recognizer when only the edge swipe is bound") {
+    log_start_of_test();
+    auto gm = CMockGestureManager::newCompletedGestureOnlyHandler();
+    gm.addEdgeSwipeGesture(
+        SWIPE_THRESHOLD, SWIPE_INCORRECT_DRAG_TOLERANCE, &SENSITIVITY, &LONG_PRESS_DELAY, &EDGE_MARGIN
+    );
+    gm.addMultiFingerGesture(SWIPE_THRESHOLD, SWIPE_INCORRECT_DRAG_TOLERANCE, &SENSITIVITY, &LONG_PRESS_DELAY);
+
+    const std::vector<TouchEvent> events{
+        Ev{wf::touch::EVENT_TYPE_TOUCH_DOWN, 100, 0, {5, 300}},
+        Ev{wf::touch::EVENT_TYPE_MOTION, 150, 0, {250, 300}},
+        Ev{wf::touch::EVENT_TYPE_MOTION, 200, 0, {455, 300}},
+        Ev{wf::touch::EVENT_TYPE_TOUCH_UP, 300, 0, {455, 300}},
+    };
+    ExpectResult expect{
+        .type          = ExpectResultType::COMPLETED,
+        .gesture_index = 0,
+        .gesture_type  = CompletedGestureEvent{
+             .type         = GestureType::EDGE_SWIPE,
+             .direction    = GESTURE_DIRECTION_RIGHT,
+             .finger_count = 1,
+             .edge_origin  = GESTURE_DIRECTION_LEFT,
+        },
+    };
+    ProcessEvents(gm, expect, events);
 }
 
 TEST_CASE("Pinch in: full drag") {

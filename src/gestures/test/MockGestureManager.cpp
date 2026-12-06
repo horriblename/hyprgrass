@@ -12,12 +12,27 @@ FoundGestures CMockGestureManager::findGestureBind(const std::string&) const {
     return FoundGestures{.status = this->completedEventsResult};
 }
 
-FindGestureResult CMockGestureManager::handleCompletedGesture(
-    const CompletedGestureEvent& gev, const FoundGestures& found
-) {
+static std::ostream& operator<<(std::ostream& out, const CompletedGestureEvent& gev) {
+    return out << gev.to_string();
+}
+
+static std::ostream& operator<<(std::ostream& out, const DragGestureEvent& gev) {
+    return out << gev.to_string();
+}
+
+std::ostream& operator<<(std::ostream& out, const GestureEvent& gev) {
+    if (std::holds_alternative<CompletedGestureEvent>(gev)) {
+        return out << std::get<CompletedGestureEvent>(gev);
+    } else {
+        return out << std::get<DragGestureEvent>(gev);
+    }
+}
+
+FindGestureResult
+CMockGestureManager::handleCompletedGesture(const CompletedGestureEvent& gev, const FoundGestures& found) {
     std::cout << "gesture triggered: " << gev.to_string() << "\n";
     if (found.status != FindGestureResult::NONE)
-        this->triggered = true;
+        this->triggered = gev;
     return found.status;
 }
 
