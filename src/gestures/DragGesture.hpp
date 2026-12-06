@@ -11,4 +11,5 @@ struct DragGestureEvent {
     GestureDirection edge_origin;
 
     std::string to_string() const;
+    bool operator==(const DragGestureEvent&) const = default;
 };

@@ -23,8 +23,5 @@ struct CompletedGestureEvent {
     GestureDirection edge_origin;
 
     std::string to_string() const;
-    inline bool operator==(const CompletedGestureEvent& other) {
-        return type == other.type && direction == other.direction && finger_count == other.finger_count &&
-               edge_origin == other.edge_origin;
-    }
+    bool operator==(const CompletedGestureEvent& other) const = default;
 };

@@ -3,12 +3,17 @@
 #include "CoutLogger.hpp"
 #include "wayfire/touch/touch.hpp"
 #include <memory>
+#include <variant>
 #include <vector>
 
 constexpr double MONITOR_X      = 0;
 constexpr double MONITOR_Y      = 0;
 constexpr double MONITOR_WIDTH  = 1920;
 constexpr double MONITOR_HEIGHT = 1080;
+
+using GestureEvent = std::variant<CompletedGestureEvent, DragGestureEvent>;
+
+std::ostream& operator<<(std::ostream&, const GestureEvent&);
 
 class CMockGestureManager final : public IGestureManager {
   public:
@@ -22,7 +27,9 @@ class CMockGestureManager final : public IGestureManager {
 
     mutable size_t findGestureBindCalls = 0;
 
-    bool triggered        = false;
+    std::string lastTriggered;
+
+    std::optional<GestureEvent> triggered{};
     bool cancelled        = false;
     bool dragEnded        = false;
     bool sentWindowCancel = false;
@@ -57,7 +64,7 @@ class CMockGestureManager final : public IGestureManager {
     }
 
     void resetTestResults() {
-        triggered = false;
+        triggered = {};
         cancelled = false;
         dragEnded = false;
     }
