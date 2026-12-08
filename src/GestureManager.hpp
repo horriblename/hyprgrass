@@ -92,6 +92,10 @@ class GestureManager final : public IGestureManager {
     }
     SMonitorArea getMonitorArea() const override;
 
+    PHLMONITOR getMonitor() const {
+        return this->m_lastTouchedMonitor;
+    }
+
   protected:
     FindGestureResult handleCompletedGesture(const CompletedGestureEvent& gev, const FoundGestures& found) override;
     void handleCancelledGesture() override;
