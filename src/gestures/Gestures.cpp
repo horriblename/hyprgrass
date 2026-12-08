@@ -119,9 +119,9 @@ bool IGestureManager::emitDragGestureEnd(const DragGestureEvent& gev) {
 // @return whether or not to inhibit further actions
 bool IGestureManager::onTouchDown(const wf::touch::gesture_event_t& ev) {
     // NOTE @m_sGestureState is used in gesture-completed callbacks
-    // during touch down it must be updated before updating the gestures
-    // in touch up and motion, it must be updated AFTER updating the
-    // gestures
+    // during touch down and motion it must be updated before updating the
+    // gestures, so that the callbacks see the event that completed them
+    // in touch up it must be updated AFTER updating the gestures
     this->m_sGestureState.update(ev);
     this->updateGestures(ev);
 
@@ -144,8 +144,8 @@ bool IGestureManager::onTouchUp(const wf::touch::gesture_event_t& ev) {
 }
 
 bool IGestureManager::onTouchMove(const wf::touch::gesture_event_t& ev) {
-    this->updateGestures(ev);
     this->m_sGestureState.update(ev);
+    this->updateGestures(ev);
 
     if (this->activeDragGesture.has_value()) {
         this->dragGestureUpdate(ev);

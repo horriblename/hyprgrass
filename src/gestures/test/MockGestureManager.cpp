@@ -38,6 +38,7 @@ CMockGestureManager::handleCompletedGesture(const CompletedGestureEvent& gev, co
 
 bool CMockGestureManager::handleDragGesture(const DragGestureEvent& gev, const FoundGestures& found) {
     std::cout << "drag started: " << gev.to_string() << "\n";
+    this->dragBeginDelta = this->m_sGestureState.get_center().delta();
     return this->handlesDragEvents;
 }
 
