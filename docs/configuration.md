@@ -75,6 +75,11 @@ There are two ways to bind gesture events to some action.
 ### `hyprgrass-bind`
 
 ```lua
+---@class Hyprgrass.ConditionCtx
+---@field monitor HL.Monitor
+---@field window HL.Window?
+---@field window HL.LayerSurface?
+
 hl.plugin.hyprgrass.bind {
     pattern : Pattern -- see below
     action : function
@@ -82,8 +87,14 @@ hl.plugin.hyprgrass.bind {
     locked : boolean?,
     mouse : boolean?, -- currently only works with longpress
     non_consuming : boolean?, 
+    condition : (fun(ctx: Hyprgrass.ConditionCtx): boolean|nil)?,
 }
 ```
+
+`condition` is optional. It is evaluated when the bind is looked up and receives
+the monitor plus the `window` or `layer_surface` under the position you **first
+touch**. Returning `false` or `nil` skips the bind. You can use this to create
+application-specific binds (see examples).
 
 `pattern` is almost the same as the `pattern` in
 [`hyprgrass.gesture`](#hyrgrassgesture-syntax), with two differences:
@@ -128,7 +139,28 @@ hl.plugin.hyprgrass.bind {
     pattern = {kind = "pinch", fingers = 3, direction = "zoomin"}
     action = hl.dsp.exec_cmd("foot"),
 }
+
+-- only close the gesture when the first touch landed on firefox:
+hl.plugin.hyprgrass.bind {
+    pattern = {kind = "swipe", fingers = 3, direction = "up"},
+    action = hl.dsp.window.close(),
+    condition = function(ctx)
+        return ctx.window ~= nil and ctx.window.class == "firefox"
+    end,
+}
+
+-- ...or when it landed on the bar (a layer surface):
+hl.plugin.hyprgrass.bind {
+    pattern = {kind = "tap", fingers = 3},
+    action = hl.dsp.exec_cmd("foot"),
+    condition = function(ctx)
+        return ctx.layer_surface ~= nil and ctx.layer_surface.namespace == "waybar"
+    end,
+}
 ```
+
+`ctx.window` and `ctx.layer_surface` are `nil` when the first touch did not land
+on one. At most one of them is non-`nil`.
 
 ### `hyprgrass-gesture`
 

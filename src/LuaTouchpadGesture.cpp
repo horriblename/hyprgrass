@@ -1,14 +1,11 @@
 #include "LuaTouchpadGesture.hpp"
 
-// pushes a lua table with monitor data onto the stack
-static void pushMonitorInfo(lua_State* L) {
-    lua_createtable(L, 0, 2); // local monitor = {}
-    const auto monArea = g_pGestureManager->getMonitorArea();
+#include <hyprland/src/config/lua/objects/LuaMonitor.hpp>
 
-    lua_pushnumber(L, monArea.w);
-    lua_setfield(L, -2, "width"); // monitor.width = (monArea.w)
-    lua_pushnumber(L, monArea.h);
-    lua_setfield(L, -2, "height"); // monitor.height = (monArea.h)
+// pushes a lua monitor object onto the stack
+static void pushMonitorInfo(lua_State* L) {
+    const auto mon = g_pGestureManager->getMonitor();
+    Config::Lua::Objects::CLuaMonitor::push(L, mon ? mon->m_self : nullptr);
 }
 
 // pushes a {x, y} table onto the stack
