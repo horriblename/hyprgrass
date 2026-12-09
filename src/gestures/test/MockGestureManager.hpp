@@ -34,6 +34,9 @@ class CMockGestureManager final : public IGestureManager {
     bool dragEnded        = false;
     bool sentWindowCancel = false;
 
+    // finger travel that the manager knows of when a drag begins
+    wf::touch::point_t dragBeginDelta{};
+
     struct {
         double x, y;
     } mon_offset = {MONITOR_X, MONITOR_Y};

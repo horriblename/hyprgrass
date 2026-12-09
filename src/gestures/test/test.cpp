@@ -559,6 +559,21 @@ TEST_CASE("Edge Swipe Drag: begin") {
     ProcessEvents(gm, expected_result, events);
 }
 
+TEST_CASE("Edge Swipe Drag: begin sees the travel of the motion that triggers it") {
+    auto gm = CMockGestureManager::newDragHandler();
+    gm.addEdgeSwipeGesture(
+        SWIPE_THRESHOLD, SWIPE_INCORRECT_DRAG_TOLERANCE, &SENSITIVITY, &LONG_PRESS_DELAY, &EDGE_MARGIN
+    );
+
+    // a fast swipe: the first motion event is already past the threshold
+    const std::vector<TouchEvent> events{
+        Ev{wf::touch::EVENT_TYPE_TOUCH_DOWN, 100, 0, {300, 0}},
+        Ev{wf::touch::EVENT_TYPE_MOTION, 110, 0, {300, 200}},
+    };
+    ProcessEvents(gm, {ExpectResultType::DRAG_TRIGGERED}, events);
+    CHECK(gm.dragBeginDelta.y == 200);
+}
+
 TEST_CASE("Edge Swipe Drag: emits drag end event") {
     auto gm = CMockGestureManager::newDragHandler();
     gm.addEdgeSwipeGesture(
