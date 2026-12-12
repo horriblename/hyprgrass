@@ -570,9 +570,7 @@ SDispatchResult listInternalBinds(std::string) {
     return SDispatchResult{.success = true};
 }
 
-std::shared_ptr<HOOK_CALLBACK_FN> g_pTouchDownHook;
-std::shared_ptr<HOOK_CALLBACK_FN> g_pTouchUpHook;
-std::shared_ptr<HOOK_CALLBACK_FN> g_pTouchMoveHook;
+static std::array<CHyprSignalListener, 4> hooks;
 
 // Do NOT change this function.
 APICALL EXPORT std::string PLUGIN_API_VERSION() {
@@ -602,8 +600,6 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addConfigValueV2(PHANDLE, g_config->holdTouches);
     HyprlandAPI::addConfigValueV2(PHANDLE, g_config->holdTouchesDelay);
 
-    static auto P0 = Event::bus()->m_events.config.preReload.listen([&] { onPreConfigReload(); });
-
     HyprlandAPI::addDispatcherV2(PHANDLE, "hyprgrass:debug:binds", listInternalBinds);
 
     const std::string hlTargetVersion = __hyprland_api_get_hash();
@@ -618,9 +614,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         LOG(Log::ERR, "[hyprgrass] | actual hyprland version: {}", hlVersion);
     }
 
-    static auto P1 = Event::bus()->m_events.input.touch.down.listen(hkOnTouchDown);
-    static auto P2 = Event::bus()->m_events.input.touch.up.listen(hkOnTouchUp);
-    static auto P3 = Event::bus()->m_events.input.touch.motion.listen(hkOnTouchMove);
+    hooks[0] = Event::bus()->m_events.config.preReload.listen(onPreConfigReload);
+    hooks[1] = Event::bus()->m_events.input.touch.down.listen(hkOnTouchDown);
+    hooks[2] = Event::bus()->m_events.input.touch.up.listen(hkOnTouchUp);
+    hooks[3] = Event::bus()->m_events.input.touch.motion.listen(hkOnTouchMove);
 
     HyprlandAPI::reloadConfig();
 
@@ -632,4 +629,12 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
 APICALL EXPORT void PLUGIN_EXIT() {
     g_unloading = true;
+    // smart pointers seem to misbehave on reloading to a different version of
+    // hyprgrass
+    g_config.reset();
+    g_pGestureManager.reset();
+    g_pShimTrackpadGestures.reset();
+    for (auto& hook : hooks) {
+        hook.reset();
+    }
 }
