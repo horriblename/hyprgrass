@@ -15,10 +15,10 @@
 #include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
 #include <hyprland/src/keybinds/Manager.hpp>
 #include <hyprland/src/layout/LayoutManager.hpp>
-#include <hyprland/src/managers/SeatManager.hpp>
-#include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
-#include <hyprland/src/managers/input/InputManager.hpp>
-#include <hyprland/src/managers/input/UnifiedWorkspaceSwipeGesture.hpp>
+#include <hyprland/src/seat/SeatManager.hpp>
+#include <hyprland/src/fullscreen/FullscreenController.hpp>
+#include <hyprland/src/input/InputManager.hpp>
+#include <hyprland/src/input/UnifiedWorkspaceSwipeGesture.hpp>
 #include <hyprland/src/output/Monitor.hpp>
 #include <hyprland/src/pointer/PointerController.hpp>
 #include <hyprland/src/protocols/core/Compositor.hpp>
@@ -81,8 +81,8 @@ GestureManager::GestureManager() : IGestureManager(std::make_unique<HyprLogger>(
     this->addMultiFingerTap(SWIPE_INCORRECT_DRAG_TOLERANCE, sensitivity, longPressDelay);
     this->addPinchGesture(PINCH_THRESHOLD, sensitivity, longPressDelay);
 
-    this->long_press_timer = wl_event_loop_add_timer(g_pCompositor->m_wlEventLoop, handleLongPressTimer, this);
-    this->holdTimer        = wl_event_loop_add_timer(g_pCompositor->m_wlEventLoop, handleHoldTimer, this);
+    this->long_press_timer = wl_event_loop_add_timer(Core::compositor()->m_wlEventLoop, handleLongPressTimer, this);
+    this->holdTimer        = wl_event_loop_add_timer(Core::compositor()->m_wlEventLoop, handleHoldTimer, this);
 }
 
 GestureManager::~GestureManager() {
@@ -111,7 +111,7 @@ bool GestureManager::handleDragGesture(const DragGestureEvent& gev, const FoundG
             return this->trackpadGestureBegin(gev);
 
         case GestureType::LONG_PRESS:
-            if (g_pSessionLockManager->isSessionLocked()) {
+            if (SessionLock::mgr()->isSessionLocked()) {
                 return this->handleGestureBind(
                            bind, GestureEventType::DRAG_BEGIN, found
                        ) != FindGestureResult::NONE;
@@ -121,7 +121,7 @@ bool GestureManager::handleDragGesture(const DragGestureEvent& gev, const FoundG
                 const auto BORDER_GRAB_AREA = *PBORDERSIZE + *PBORDERGRABEXTEND;
 
                 // kind of a hack: this is the window detected from previous touch events
-                const auto w = g_pInputManager->m_foundWindowToFocus.lock();
+                const auto w = Input::mgr()->m_foundWindowToFocus.lock();
                 const Vector2D touchPos =
                     pixelPositionToPercentagePosition(this->m_sGestureState.get_center().current) *
                     this->m_lastTouchedMonitor->m_size;
@@ -141,11 +141,11 @@ bool GestureManager::handleDragGesture(const DragGestureEvent& gev, const FoundG
 
                     if ((onTiledGap || inGrabArea) && !w->hasPopupAt(touchPos)) {
 
-                        if (!g_layoutManager->dragController()->target()) {
+                        if (!Layout::mgr()->dragController()->target()) {
                             const auto pos = this->m_sGestureState.get_center().current;
                             Pointer::pointerController()->warpTo(Vector2D(pos.x, pos.y));
-                            g_pInputManager->simulateMouseMovement();
-                            g_layoutManager->beginDragTarget(w->layoutTarget(), MBIND_RESIZE);
+                            Input::mgr()->simulateMouseMovement();
+                            Layout::mgr()->beginDragTarget(w->layoutTarget(), MBIND_RESIZE);
                         }
 
                         auto oldGapsIn           = *static_cast<Config::CCssGapData*>(PGAPSINDATA.ptr());
@@ -193,7 +193,7 @@ FoundGestures GestureManager::findGestureBind(const std::string& bind) const {
 
     FoundGestures found{.status = FindGestureResult::NONE};
 
-    const auto MODS = static_cast<uint32_t>(g_pInputManager->getModsFromAllKBs());
+    const auto MODS = static_cast<uint32_t>(Input::mgr()->getModsFromAllKBs());
 
     for (size_t i = 0; i < this->internalBinds.size(); ++i) {
         const auto& k = this->internalBinds[i];
@@ -201,7 +201,7 @@ FoundGestures GestureManager::findGestureBind(const std::string& bind) const {
         if (k->key != bind)
             continue;
 
-        if (k->locked != g_pSessionLockManager->isSessionLocked())
+        if (k->locked != SessionLock::mgr()->isSessionLocked())
             continue;
 
         if (k->modmask != MODS)
@@ -265,7 +265,7 @@ GestureManager::handleGestureBind(const std::string& bind, GestureEventType type
 
                 const auto pos = this->m_sGestureState.get_center().current;
                 Pointer::pointerController()->warpTo(Vector2D(pos.x, pos.y));
-                g_pInputManager->simulateMouseMovement();
+                Input::mgr()->simulateMouseMovement();
 
                 bool pressed          = type == GestureEventType::DRAG_BEGIN;
                 this->mouseBindActive = pressed;
@@ -319,7 +319,7 @@ void GestureManager::dragGestureUpdate(const wf::touch::gesture_event_t& ev) {
         case GestureType::LONG_PRESS: {
             const auto pos = this->m_sGestureState.get_center().current;
             Pointer::pointerController()->warpTo(Vector2D(pos.x, pos.y));
-            g_pInputManager->simulateMouseMovement();
+            Input::mgr()->simulateMouseMovement();
             return;
         }
         case GestureType::EDGE_SWIPE:
@@ -337,7 +337,7 @@ void GestureManager::dragGestureUpdate(const wf::touch::gesture_event_t& ev) {
 void GestureManager::handleDragGestureEnd(const DragGestureEvent& gev, const FoundGestures& found) {
     const auto bind = gev.to_string();
 
-    if (g_pSessionLockManager->isSessionLocked()) {
+    if (SessionLock::mgr()->isSessionLocked()) {
         this->handleGestureBind(
             bind, GestureEventType::DRAG_END, found
         );
@@ -353,13 +353,13 @@ void GestureManager::handleDragGestureEnd(const DragGestureEvent& gev, const Fou
     switch (gev.type) {
         case GestureType::SWIPE:
             if (this->workspaceSwipeActive) {
-                g_pUnifiedWorkspaceSwipe->end();
+                Input::workspaceSwipe()->end();
                 this->workspaceSwipeActive = false;
             }
             return;
         case GestureType::LONG_PRESS:
             if (this->resizeOnBorderInfo.active) {
-                g_layoutManager->dragController()->dragEnd();
+                Layout::mgr()->dragController()->dragEnd();
                 updateGapsIn(this->resizeOnBorderInfo.old_gaps_in);
                 this->resizeOnBorderInfo = {};
                 return;
@@ -375,7 +375,7 @@ void GestureManager::handleDragGestureEnd(const DragGestureEvent& gev, const Fou
             return;
         case GestureType::EDGE_SWIPE:
             if (this->workspaceSwipeActive) {
-                g_pUnifiedWorkspaceSwipe->end();
+                Input::workspaceSwipe()->end();
             }
             break;
         case GestureType::PINCH:
@@ -390,11 +390,11 @@ void GestureManager::handleDragGestureEnd(const DragGestureEvent& gev, const Fou
 }
 
 void GestureManager::updateWorkspaceSwipe() {
-    const auto ANIMSTYLE   = g_pUnifiedWorkspaceSwipe->m_workspaceBegin->m_renderOffset->getStyle();
+    const auto ANIMSTYLE   = Input::workspaceSwipe()->m_workspaceBegin->m_renderOffset->getStyle();
     const bool VERTANIMS   = ANIMSTYLE == "slidevert" || ANIMSTYLE.starts_with("slidefadevert");
     const auto swipe_delta = this->pixelToTrackpadDistance(this->m_sGestureState.get_center().delta());
 
-    g_pUnifiedWorkspaceSwipe->update(VERTANIMS ? -swipe_delta.y : -swipe_delta.x);
+    Input::workspaceSwipe()->update(VERTANIMS ? -swipe_delta.y : -swipe_delta.x);
     return;
 }
 
@@ -406,7 +406,7 @@ bool GestureManager::trackpadGestureBegin(const DragGestureEvent& gev) {
     bool foundLongPress = false;
     // hyprland has an arbitrary threshold of 5 pixels
     if (gev.type == GestureType::LONG_PRESS && std::abs(delta.x) < 5 && std::abs(delta.y) < 5) {
-        const auto MODS = g_pInputManager->getModsFromAllKBs();
+        const auto MODS = Input::mgr()->getModsFromAllKBs();
         for (const auto& g : g_pShimTrackpadGestures->longPress()->m_gestures) {
             if (g->fingerCount == gev.finger_count && g->modMask == MODS) {
                 foundLongPress = true;
@@ -418,7 +418,7 @@ bool GestureManager::trackpadGestureBegin(const DragGestureEvent& gev) {
                            ? (gev.edge_origin << MOD_MASK_SHIFT) | (gev.finger_count & FINGERS_MASK)
                            : gev.finger_count;
 
-    CTrackpadGestures* handler = g_pShimTrackpadGestures->get(gev.type);
+    Input::Trackpad::CTrackpadGestures* handler = g_pShimTrackpadGestures->get(gev.type);
     if (gev.type == GestureType::PINCH) {
         IPointer::SPinchBeginEvent pinchBegin = {
             .timeMs  = gev.time,
@@ -445,7 +445,7 @@ bool GestureManager::trackpadGestureBegin(const DragGestureEvent& gev) {
             .delta   = delta,
         };
 
-        CTrackpadGestures* handler = g_pShimTrackpadGestures->get(gev.type);
+        Input::Trackpad::CTrackpadGestures* handler = g_pShimTrackpadGestures->get(gev.type);
         handler->gestureBegin(swipeBegin);
         handler->gestureUpdate(swipe);
     }
@@ -523,7 +523,7 @@ void GestureManager::rememberTouchedResources(const SP<CWLSurfaceResource>& surf
     if (!surface || !surface->client())
         return;
 
-    if (const auto seat = g_pSeatManager->seatResourceForClient(surface->client())) {
+    if (const auto seat = Seat::mgr()->seatResourceForClient(surface->client())) {
         for (const auto& touch : seat->m_touches) {
             this->touchedResources.insert(touch);
         }
@@ -570,7 +570,7 @@ bool GestureManager::onTouchDown(ITouch::SDownEvent ev) {
     const auto& monitorSize = this->m_lastTouchedMonitor->m_size;
     this->m_monitorArea     = SMonitorArea{monitorPos.x, monitorPos.y, monitorSize.x, monitorSize.y};
 
-    g_pInputManager->refocus(
+    Input::mgr()->refocus(
         Vector2D{
             monitorPos.x + ev.pos.x * monitorSize.x,
             monitorPos.y + ev.pos.y * monitorSize.y,
@@ -601,7 +601,7 @@ bool GestureManager::onTouchDown(ITouch::SDownEvent ev) {
     // Remember which surfaces were touched, to later send cancel events. Only touches that reached a
     // window need tracking, i.e. only save if we're delivering this event normally (HoldState::DELIVERED)
     if (!eventForwardingInhibited() && SEND_CANCEL->value() && this->holdState == HoldState::DELIVERED) {
-        this->rememberTouchedResources(g_pInputManager->m_foundSurfaceToFocus.lock());
+        this->rememberTouchedResources(Input::mgr()->m_foundSurfaceToFocus.lock());
     }
 
     return block;
@@ -670,7 +670,7 @@ bool GestureManager::onTouchMove(ITouch::SMotionEvent ev) {
 // wait: they keep their latency, and fast typing on an on-screen keyboard can overlap like a gesture. Hit-tested
 // at the touch point, since the pointer focus may still describe an earlier position.
 bool GestureManager::shouldHoldTouches(const Vector2D& pos) const {
-    if (g_pSessionLockManager->isSessionLocked() || !this->m_lastTouchedMonitor) {
+    if (SessionLock::mgr()->isSessionLocked() || !this->m_lastTouchedMonitor) {
         return false;
     }
 
@@ -832,10 +832,10 @@ void GestureManager::releaseHeldTouches() {
     const auto held   = std::move(this->heldTouches);
     this->heldTouches = {};
     for (const auto& down : held) {
-        g_pInputManager->onTouchDown(down);
+        Input::mgr()->onTouchDown(down);
         // In non-replaying situations this is handled in this->onTouchDown but here
         // we just let HL's focusing do it's job instead of duplicating the work
-        this->rememberTouchedResources(g_pInputManager->m_touchData.touchFocusSurface.lock());
+        this->rememberTouchedResources(Input::mgr()->m_touchData.touchFocusSurface.lock());
     }
     this->holdState = HoldState::DELIVERED;
 
@@ -843,7 +843,7 @@ void GestureManager::releaseHeldTouches() {
         return;
     }
 
-    g_pSeatManager->sendTouchFrame();
+    Seat::mgr()->sendTouchFrame();
 }
 
 SMonitorArea GestureManager::getMonitorArea() const {

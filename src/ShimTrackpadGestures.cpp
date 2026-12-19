@@ -1,8 +1,8 @@
 #include "ShimTrackpadGestures.hpp"
 #include "gestures/Shared.hpp"
 #include <hyprland/src/debug/log/Logger.hpp>
-#include <hyprland/src/managers/input/trackpad/GestureTypes.hpp>
-#include <hyprland/src/managers/input/trackpad/TrackpadGestures.hpp>
+#include <hyprland/src/input/trackpad/GestureTypes.hpp>
+#include <hyprland/src/input/trackpad/TrackpadGestures.hpp>
 #include <charconv>
 #include <string>
 #include <string_view>
@@ -86,7 +86,7 @@ std::expected<GesturePattern, std::string> parseGesturePattern(const std::string
         }
         fingersOrOrigin = res.value();
 
-        direction = g_pTrackpadGestures->dirForString(vars[2]);
+        direction = Input::Trackpad::gestures()->dirForString(vars[2]);
         if (ShimTrackpadGestures::isPinch(direction) || direction == TRACKPAD_GESTURE_DIR_NONE) {
             return std::unexpected(std::format("invalid direction for a swipe gesture: {}", vars[2]));
         }
@@ -120,7 +120,7 @@ std::expected<GesturePattern, std::string> parseGesturePattern(const std::string
             );
         }
 
-        auto origin = g_pTrackpadGestures->dirForString(vars[i]);
+        auto origin = Input::Trackpad::gestures()->dirForString(vars[i]);
         if (!ShimTrackpadGestures::isSingleDirection(origin)) {
             return std::unexpected(
                 std::format("invalid ORIGIN for an edge gesture, expected a single direction, got {}", vars[i])
@@ -130,7 +130,7 @@ std::expected<GesturePattern, std::string> parseGesturePattern(const std::string
 
         fingersOrOrigin = (static_cast<size_t>(toHyprgrassDirection(origin)) << MOD_MASK_SHIFT) | fingers;
 
-        direction = g_pTrackpadGestures->dirForString(vars[i]);
+        direction = Input::Trackpad::gestures()->dirForString(vars[i]);
         if (ShimTrackpadGestures::isPinch(direction) || direction == TRACKPAD_GESTURE_DIR_NONE) {
             return std::unexpected(std::format("invalid direction for an edge gesture: {}", vars[i]));
         }
@@ -147,7 +147,7 @@ std::expected<GesturePattern, std::string> parseGesturePattern(const std::string
         fingersOrOrigin = res.value();
 
         if (vars.size() == 3)
-            direction = g_pTrackpadGestures->dirForString(vars[2]);
+            direction = Input::Trackpad::gestures()->dirForString(vars[2]);
     } else if (vars[0] == "pinch") {
         type = GestureType::PINCH;
         if (vars.size() != 3) {
@@ -165,7 +165,7 @@ std::expected<GesturePattern, std::string> parseGesturePattern(const std::string
         else if (vars[2] == "o" || vars[2] == "out")
             direction = TRACKPAD_GESTURE_DIR_PINCH_OUT;
         else
-            direction = g_pTrackpadGestures->dirForString(vars[2]);
+            direction = Input::Trackpad::gestures()->dirForString(vars[2]);
 
         if (!ShimTrackpadGestures::isSinglePinchDirection(direction)) {
             return std::unexpected(std::format("invalid direction for a pinch gesture: {}", vars[2]));
@@ -221,7 +221,7 @@ GestureDirection toHyprgrassDirection(eTrackpadGestureDirection dir) {
     return 0;
 }
 
-static void printGesture(GestureType type, const CTrackpadGestures::SGestureData& gesture) {
+static void printGesture(GestureType type, const Input::Trackpad::CTrackpadGestures::SGestureData& gesture) {
     switch (type) {
         case GestureType::SWIPE: {
             std::string direction = stringifyDirection(toHyprgrassDirection(gesture.direction));

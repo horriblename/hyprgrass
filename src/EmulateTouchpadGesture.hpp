@@ -5,9 +5,9 @@
 #include "GestureManager.hpp"
 #include <hyprland/src/debug/log/Logger.hpp>
 #include <hyprland/src/devices/IPointer.hpp>
-#include <hyprland/src/managers/input/InputManager.hpp>
-#include <hyprland/src/managers/input/trackpad/GestureTypes.hpp>
-#include <hyprland/src/managers/input/trackpad/gestures/ITrackpadGesture.hpp>
+#include <hyprland/src/input/InputManager.hpp>
+#include <hyprland/src/input/trackpad/GestureTypes.hpp>
+#include <hyprland/src/input/trackpad/gestures/ITrackpadGesture.hpp>
 
 class EmulateTouchpadGesture : public ITrackpadGesture {
   public:
@@ -25,13 +25,13 @@ class EmulateTouchpadGesture : public ITrackpadGesture {
                 .timeMs  = time,
                 .fingers = this->fingers,
             };
-            g_pInputManager->onPinchBegin(pinch);
+            Input::mgr()->onPinchBegin(pinch);
         } else {
             IPointer::SSwipeBeginEvent swipe = {
                 .timeMs  = time,
                 .fingers = this->fingers,
             };
-            g_pInputManager->onSwipeBegin(swipe);
+            Input::mgr()->onSwipeBegin(swipe);
         }
     };
 
@@ -47,14 +47,14 @@ class EmulateTouchpadGesture : public ITrackpadGesture {
                 .fingers = this->fingers,
                 .delta   = e.pinch->delta,
             };
-            g_pInputManager->onPinchUpdate(pinch);
+            Input::mgr()->onPinchUpdate(pinch);
         } else {
             IPointer::SSwipeUpdateEvent swipe = {
                 .timeMs  = e.swipe->timeMs,
                 .fingers = this->fingers,
                 .delta   = e.swipe->delta,
             };
-            g_pInputManager->onSwipeUpdate(swipe);
+            Input::mgr()->onSwipeUpdate(swipe);
         }
     }
     void end(const STrackpadGestureEnd& e) override {
@@ -68,13 +68,13 @@ class EmulateTouchpadGesture : public ITrackpadGesture {
                 .timeMs    = s->timeMs,
                 .cancelled = s->cancelled,
             };
-            g_pInputManager->onSwipeEnd(swipe);
+            Input::mgr()->onSwipeEnd(swipe);
         } else if (auto p = e.pinch) {
             IPointer::SPinchEndEvent pinch = {
                 .timeMs    = p->timeMs,
                 .cancelled = p->cancelled,
             };
-            g_pInputManager->onPinchEnd(pinch);
+            Input::mgr()->onPinchEnd(pinch);
         }
     };
 
