@@ -7,7 +7,7 @@ extern "C" {
 #define private public
 #include "config/lua/ConfigManager.hpp"
 #include "config/lua/LuaCaller.hpp"
-#include "src/managers/input/trackpad/gestures/ITrackpadGesture.hpp"
+#include "src/input/trackpad/gestures/ITrackpadGesture.hpp"
 #undef private
 
 class LuaTouchpadGesture : public ITrackpadGesture {

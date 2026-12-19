@@ -9,8 +9,8 @@
 #include <hyprland/src/config/ConfigManager.hpp>
 
 #define private public
-#include <hyprland/src/managers/input/trackpad/GestureTypes.hpp>
-#include <hyprland/src/managers/input/trackpad/TrackpadGestures.hpp>
+#include <hyprland/src/input/trackpad/GestureTypes.hpp>
+#include <hyprland/src/input/trackpad/TrackpadGestures.hpp>
 #undef private
 
 constexpr size_t MOD_MASK_SHIFT = 8;
@@ -54,34 +54,34 @@ std::expected<GesturePattern, std::string> parseGesturePattern(const std::string
 struct ShimTrackpadGestures {
   public:
     ShimTrackpadGestures() {
-        gestures[0] = CTrackpadGestures();
-        gestures[1] = CTrackpadGestures();
-        gestures[2] = CTrackpadGestures();
-        gestures[3] = CTrackpadGestures();
+        gestures[0] = Input::Trackpad::CTrackpadGestures();
+        gestures[1] = Input::Trackpad::CTrackpadGestures();
+        gestures[2] = Input::Trackpad::CTrackpadGestures();
+        gestures[3] = Input::Trackpad::CTrackpadGestures();
     }
 
-    inline CTrackpadGestures* swipe() {
+    inline Input::Trackpad::CTrackpadGestures* swipe() {
         return &gestures[size_t(GestureType::SWIPE)];
     }
-    inline CTrackpadGestures* edge() {
+    inline Input::Trackpad::CTrackpadGestures* edge() {
         return &gestures[size_t(GestureType::EDGE_SWIPE)];
     }
-    inline CTrackpadGestures* longPress() {
+    inline Input::Trackpad::CTrackpadGestures* longPress() {
         return &gestures[size_t(GestureType::LONG_PRESS)];
     }
-    inline CTrackpadGestures* pinch() {
+    inline Input::Trackpad::CTrackpadGestures* pinch() {
         return &gestures[size_t(GestureType::PINCH)];
     }
 
-    inline CTrackpadGestures* get(GestureType type) {
-        if (0 <= size_t(type) && size_t(type) < sizeof(gestures) / sizeof(CTrackpadGestures))
+    inline Input::Trackpad::CTrackpadGestures* get(GestureType type) {
+        if (0 <= size_t(type) && size_t(type) < sizeof(gestures) / sizeof(Input::Trackpad::CTrackpadGestures))
             return &gestures[size_t(type)];
 
         return nullptr;
     }
 
     // maybe making a function returning std::array would be better? idk
-    CTrackpadGestures gestures[4];
+    Input::Trackpad::CTrackpadGestures gestures[4];
 
     void listGestures();
 

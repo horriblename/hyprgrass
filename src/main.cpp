@@ -11,18 +11,18 @@
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/keybinds/Manager.hpp>
 #include <hyprland/src/keybinds/Resolver.hpp>
-#include <hyprland/src/managers/input/trackpad/GestureTypes.hpp>
-#include <hyprland/src/managers/input/trackpad/TrackpadGestures.hpp>
-#include <hyprland/src/managers/input/trackpad/gestures/CloseGesture.hpp>
-#include <hyprland/src/managers/input/trackpad/gestures/CursorZoomGesture.hpp>
-#include <hyprland/src/managers/input/trackpad/gestures/FloatGesture.hpp>
-#include <hyprland/src/managers/input/trackpad/gestures/FullscreenGesture.hpp>
-#include <hyprland/src/managers/input/trackpad/gestures/LuaFunctionGesture.hpp>
-#include <hyprland/src/managers/input/trackpad/gestures/MoveGesture.hpp>
-#include <hyprland/src/managers/input/trackpad/gestures/ResizeGesture.hpp>
-#include <hyprland/src/managers/input/trackpad/gestures/ScrollMoveGesture.hpp>
-#include <hyprland/src/managers/input/trackpad/gestures/SpecialWorkspaceGesture.hpp>
-#include <hyprland/src/managers/input/trackpad/gestures/WorkspaceSwipeGesture.hpp>
+#include <hyprland/src/input/trackpad/GestureTypes.hpp>
+#include <hyprland/src/input/trackpad/TrackpadGestures.hpp>
+#include <hyprland/src/input/trackpad/gestures/CloseGesture.hpp>
+#include <hyprland/src/input/trackpad/gestures/CursorZoomGesture.hpp>
+#include <hyprland/src/input/trackpad/gestures/FloatGesture.hpp>
+#include <hyprland/src/input/trackpad/gestures/FullscreenGesture.hpp>
+#include <hyprland/src/input/trackpad/gestures/LuaFunctionGesture.hpp>
+#include <hyprland/src/input/trackpad/gestures/MoveGesture.hpp>
+#include <hyprland/src/input/trackpad/gestures/ResizeGesture.hpp>
+#include <hyprland/src/input/trackpad/gestures/ScrollMoveGesture.hpp>
+#include <hyprland/src/input/trackpad/gestures/SpecialWorkspaceGesture.hpp>
+#include <hyprland/src/input/trackpad/gestures/WorkspaceSwipeGesture.hpp>
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/version.h>
 
@@ -227,7 +227,7 @@ std::expected<GesturePattern, std::string> gesturePatternFromTable(lua_State* L,
         if (!dirStrResult)
             return std::unexpected{"kind=swipe: field \"direction\" must be a valid direction string"};
         const std::string_view dirStr = dirStrResult.value();
-        direction                     = g_pTrackpadGestures->dirForString(dirStr);
+        direction                     = Input::Trackpad::gestures()->dirForString(dirStr);
         if (ShimTrackpadGestures::isPinch(direction) || direction == TRACKPAD_GESTURE_DIR_NONE)
             return std::unexpected(std::format("kind=swipe: invalid direction {}", dirStr));
 
@@ -242,7 +242,7 @@ std::expected<GesturePattern, std::string> gesturePatternFromTable(lua_State* L,
         const auto originStrResult = luaTableGetString(L, index, "origin");
         if (!originStrResult)
             return std::unexpected("kind=edge: field \"origin\" must be a valid direction string");
-        auto origin = g_pTrackpadGestures->dirForString(originStrResult.value());
+        auto origin = Input::Trackpad::gestures()->dirForString(originStrResult.value());
         if (!ShimTrackpadGestures::isSingleDirection(origin))
             return std::unexpected(
                 std::format(
@@ -263,7 +263,7 @@ std::expected<GesturePattern, std::string> gesturePatternFromTable(lua_State* L,
         if (!dirStrResult)
             return std::unexpected("kind=edge: direction must be a valid direction string");
         std::string_view dirStr = dirStrResult.value();
-        direction               = g_pTrackpadGestures->dirForString(dirStrResult.value());
+        direction               = Input::Trackpad::gestures()->dirForString(dirStrResult.value());
         if (ShimTrackpadGestures::isPinch(direction) || direction == TRACKPAD_GESTURE_DIR_NONE)
             return std::unexpected(
                 std::format("invalid direction for an edge gesture: \"{}\", expected left/right/up/down", dirStr)
@@ -287,7 +287,7 @@ std::expected<GesturePattern, std::string> gesturePatternFromTable(lua_State* L,
                 return std::unexpected("kind=longpress: field \"direction\" should be a valid direction string");
             }
             if (dirStrResult.value().has_value())
-                direction = g_pTrackpadGestures->dirForString(dirStrResult.value().value());
+                direction = Input::Trackpad::gestures()->dirForString(dirStrResult.value().value());
         }
     } else if (kind == "pinch") {
         type = GestureType::PINCH;
@@ -299,7 +299,7 @@ std::expected<GesturePattern, std::string> gesturePatternFromTable(lua_State* L,
         auto dirStrResult = luaTableGetString(L, index, "direction");
         if (!dirStrResult)
             return std::unexpected{std::format("kind=pinch: field \"direction\" must be a valid direction string")};
-        direction = g_pTrackpadGestures->dirForString(dirStrResult.value());
+        direction = Input::Trackpad::gestures()->dirForString(dirStrResult.value());
         if (!hgGesture && !ShimTrackpadGestures::isSinglePinchDirection(direction)) {
             return std::unexpected("kind=pinch: direction must be zoomin/zoomout");
         }
@@ -429,7 +429,7 @@ int newGesture(lua_State* L) {
         }
     }
 
-    CTrackpadGestures* handler = g_pShimTrackpadGestures->get(gesture.type);
+    Input::Trackpad::CTrackpadGestures* handler = g_pShimTrackpadGestures->get(gesture.type);
     std::expected<void, std::string> result;
 
     auto wsNameResult = luaTableMaybeGetString(L, 1, "workspace_name");

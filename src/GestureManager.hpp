@@ -12,7 +12,7 @@
 #include <hyprland/src/config/values/types/FloatValue.hpp>
 #include <hyprland/src/config/values/types/IntValue.hpp>
 #include <hyprland/src/devices/ITouch.hpp>
-#include <hyprland/src/managers/input/trackpad/TrackpadGestures.hpp>
+#include <hyprland/src/input/trackpad/TrackpadGestures.hpp>
 #include <hyprland/src/protocols/core/Seat.hpp>
 #undef private
 
@@ -148,9 +148,9 @@ class GestureManager final : public IGestureManager {
         bool active = false;
         Config::CCssGapData old_gaps_in;
     } resizeOnBorderInfo;
-    bool workspaceSwipeActive                = false;
-    CTrackpadGestures* activeTrackpadGesture = nullptr;
-    bool mouseBindActive                     = false;
+    bool workspaceSwipeActive                                 = false;
+    Input::Trackpad::CTrackpadGestures* activeTrackpadGesture = nullptr;
+    bool mouseBindActive                                      = false;
     // used by trackpadGesture* functions
     wf::touch::point_t emulatedSwipePoint;
 
