@@ -71,6 +71,7 @@ commit_pins = [
     ["11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947", "50e166017adc294c0c780c123022deebe99a4b05"], # v0.57.2
     ["0767f6347a69607638a4f93b3cd613af15a121e0", "907e8d3c25e09bc35eb48ffba74d815ccc467a53"], # Hyprlang removal
     ["d709fb08229598b992fdaf579a249ea408ea47df", "ac6cb26785eebd78d143908f21186b3075859e8e"], # namespace refactor
+    ["e4783b188d2108892337a4c858d3430001c06e73", "e6c12997f61afed0010c57ddbe910f4f1a1fb07e"], # Window.hpp include
     ## DO NOT EDIT THIS LINE: for auto pin script ##
 ]
 
