@@ -123,9 +123,8 @@ bool GestureManager::handleDragGesture(const DragGestureEvent& gev, const FoundG
 
                 // kind of a hack: this is the window detected from previous touch events
                 const auto w = Input::mgr()->m_foundWindowToFocus.lock();
-                const Vector2D touchPos =
-                    pixelPositionToPercentagePosition(this->m_sGestureState.get_center().current) *
-                    this->m_lastTouchedMonitor->m_size + this->m_lastTouchedMonitor->m_position;
+                const auto     center   = this->m_sGestureState.get_center().current;
+                const Vector2D touchPos = {center.x, center.y};
                 if (w && !Fullscreen::controller()->isFullscreen(w)) {
                     const Vector2D realPos  = w->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
                     const Vector2D realSize = w->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
@@ -877,11 +876,6 @@ void GestureManager::onLongPressTimeout(uint32_t time_msec) {
 wf::touch::point_t GestureManager::wlrTouchEventPositionAsPixels(double x, double y) const {
     auto area = this->getMonitorArea();
     return wf::touch::point_t{x * area.w + area.x, y * area.h + area.y};
-}
-
-Vector2D GestureManager::pixelPositionToPercentagePosition(wf::touch::point_t point) const {
-    auto monitorArea = this->getMonitorArea();
-    return Vector2D((point.x - monitorArea.x) / monitorArea.w, (point.y - monitorArea.y) / monitorArea.h);
 }
 
 Vector2D GestureManager::pixelToTrackpadDistance(wf::touch::point_t distancePx) const {
