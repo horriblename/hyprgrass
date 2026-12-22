@@ -125,7 +125,7 @@ bool GestureManager::handleDragGesture(const DragGestureEvent& gev, const FoundG
                 const auto w = Input::mgr()->m_foundWindowToFocus.lock();
                 const Vector2D touchPos =
                     pixelPositionToPercentagePosition(this->m_sGestureState.get_center().current) *
-                    this->m_lastTouchedMonitor->m_size;
+                    this->m_lastTouchedMonitor->m_size + this->m_lastTouchedMonitor->m_position;
                 if (w && !Fullscreen::controller()->isFullscreen(w)) {
                     const Vector2D realPos  = w->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
                     const Vector2D realSize = w->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
