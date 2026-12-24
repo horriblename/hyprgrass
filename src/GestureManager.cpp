@@ -8,7 +8,7 @@
 #include <hyprland/src/config/ConfigValue.hpp>
 #include <hyprland/src/config/lua/ConfigManager.hpp>
 #include <hyprland/src/config/lua/LuaCaller.hpp>
-#include <hyprland/src/config/shared/actions/ConfigActions.hpp>
+#include <hyprland/src/keybinds/Manager.hpp>
 #include <hyprland/src/config/shared/complex/ComplexDataTypes.hpp>
 #include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/desktop/state/ViewState.hpp>
@@ -271,7 +271,7 @@ GestureManager::handleGestureBind(const std::string& bind, GestureEventType type
                 bool pressed          = type == GestureEventType::DRAG_BEGIN;
                 this->mouseBindActive = pressed;
                 // yes this is how the lua dispatcher detects key press state
-                Config::Actions::state()->m_passPressed = static_cast<int>(pressed);
+                Keybinds::mgr()->invocation().passPressed = static_cast<int>(pressed);
 
                 auto res = luaMgr->caller().call(
                     k->luaFn, Config::Lua::CLuaCaller::LUA_TIMEOUT_KEYBIND_CALLBACK_MS, "hyprgrass bind callback"
@@ -279,7 +279,7 @@ GestureManager::handleGestureBind(const std::string& bind, GestureEventType type
                 if (!res)
                     LOG(Log::ERR, "[hyprgrass] error from mouse-bind lua dispatcher: {}", res.error());
 
-                Config::Actions::state()->m_passPressed = -1;
+                Keybinds::mgr()->invocation().passPressed = -1;
 
                 result =
                     std::max(result, k->nonConsuming ? FindGestureResult::NON_CONSUMING : FindGestureResult::FOUND);
