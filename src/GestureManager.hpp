@@ -161,7 +161,6 @@ class GestureManager final : public IGestureManager {
     // takes into consideration monitor size and offset
     wf::touch::point_t wlrTouchEventPositionAsPixels(double x, double y) const;
     // reverse of wlrTouchEventPositionAsPixels
-    Vector2D pixelPositionToPercentagePosition(wf::touch::point_t) const;
     Vector2D pixelToTrackpadDistance(wf::touch::point_t) const;
     bool handleWorkspaceSwipe(const GestureDirection direction);
     void updateWorkspaceSwipe();
