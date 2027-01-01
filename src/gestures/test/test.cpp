@@ -873,3 +873,31 @@ TEST_CASE("Pinch: non-consuming gesture does not send cancel to windows") {
     };
     ProcessEvents(gm, {.type = ExpectResultType::COMPLETED_NON_CONSUMING}, events);
 }
+
+TEST_CASE("Pinch: extra finger down ends the drag") {
+    log_start_of_test();
+    auto gm = CMockGestureManager::newDragHandler();
+    gm.addPinchGesture(TEST_PINCH_THRESHOLD, &SENSITIVITY, &LONG_PRESS_DELAY);
+
+    const std::vector<TouchEvent> events{
+        // origin center is (200, 180)
+        Ev{wf::touch::EVENT_TYPE_TOUCH_DOWN, 100, 0, {150, 200}},
+        Ev{wf::touch::EVENT_TYPE_TOUCH_DOWN, 100, 1, {200, 140}},
+        Ev{wf::touch::EVENT_TYPE_TOUCH_DOWN, 100, 2, {250, 200}},
+        Ev{wf::touch::EVENT_TYPE_MOTION, 200, 0, {110, 200}},
+        Ev{wf::touch::EVENT_TYPE_MOTION, 200, 1, {200, 90}},
+        Ev{wf::touch::EVENT_TYPE_MOTION, 200, 2, {290, 200}},
+        Ev{wf::touch::EVENT_TYPE_MOTION, 200, 0, {60, 210}},
+        Ev{wf::touch::EVENT_TYPE_MOTION, 200, 1, {200, 120}},
+        Ev{wf::touch::EVENT_TYPE_MOTION, 200, 2, {340, 210}},
+        ExpectResult{ExpectResultType::DRAG_TRIGGERED},
+
+        Ev{wf::touch::EVENT_TYPE_TOUCH_DOWN, 300, 3, {400, 400}},
+    };
+    ProcessEvents(gm, {.type = ExpectResultType::DRAG_ENDED}, events);
+
+    // otherwise the drag would be updated until the last finger is lifted, and
+    // the pinch scale is NaN when there is only one left
+    CHECK_FALSE(gm.getActiveDragGesture().has_value());
+    CHECK(gm.eventForwardingInhibited());
+}
