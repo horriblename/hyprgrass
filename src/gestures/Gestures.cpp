@@ -484,7 +484,14 @@ void IGestureManager::addPinchGesture(double base_threshold, const float* sensit
             }
         }
     };
-    auto cancel = [this]() { this->handleCancelledGesture(); };
+    auto cancel = [this]() {
+        // e.g. another finger touched down mid-pinch: without this the drag would
+        // stay active, with nothing left to end it
+        if (this->activeDragGesture.has_value() && this->activeDragGesture->type == GestureType::PINCH) {
+            this->emitDragGestureEnd(DragGestureEvent{this->activeDragGesture.value()});
+        }
+        this->handleCancelledGesture();
+    };
 
     auto gesture = std::make_unique<wf::touch::gesture_t>(std::move(pinch_actions), ack, cancel);
     this->addTouchGesture(std::move(gesture));
